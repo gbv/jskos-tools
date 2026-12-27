@@ -169,58 +169,57 @@ export const isContainedIn = (object, objects) => {
 // isSchemeInList as alias for isContainedIn.
 export const isSchemeInList = isContainedIn
 
+const notationParts = notation => notation.match(/\d+|[a-z]+|[^\da-z]+/g)
+
+const compareNumericalNotations = (a, b) => {
+  const left = notationParts(a)
+  const right = notationParts(b)
+  for (let i = 0; i < Math.min(left.length, right.length); i++) {
+    let x = left[i], y = right[i]
+    if (x === y) {
+      continue
+    }
+    if (/^\d/.test(x) && /^\d/.test(y)) {
+      // Compare digit counts first to avoid losing precision on long notations.
+      x = x.replace(/^0+/, "")
+      y = y.replace(/^0+/, "")
+      if (x.length !== y.length) {
+        return x.length - y.length
+      }
+    }
+    if (x !== y) {
+      return x < y ? -1 : 1
+    }
+  }
+  return left.length - right.length
+}
+
 /**
  * Sorts a list of concepts by their notation, then URI.
  *
  * @memberof module:jskos-tools
  * @param {*} concepts
+ * @param {boolean} [numerical=false] Compare each run of digits numerically.
  */
 export const sortConcepts = (concepts, numerical = false) => {
-  return concepts.sort(
-    (a, b) => {
-      let _a = a?.notation?.[0], _b = b?.notation?.[0]
-      if (_a && _b) {
-        _a = _a.toLowerCase()
-        _b = _b.toLowerCase()
+  return concepts.sort((a, b) => {
+    const left = (a?.notation?.[0] || "").toLowerCase()
+    const right = (b?.notation?.[0] || "").toLowerCase()
+    if (left && right && left !== right) {
+      if (!numerical) {
+        return left < right ? -1 : 1
       }
-      if (numerical && _a && _b) {
-        let __a, __b
-        __a = parseFloat(_a)
-        __b = parseFloat(_b)
-        if (!__a && !__b) {
-          // Split notations into parts
-          const _a_split = `${_a}`.split(/[^\w\d]/)
-          const _b_split = `${_b}`.split(/[^\w\d]/)
-          for (let i = 0; i < Math.min(_a_split.length, _b_split.length); i += 1) {
-            if (_a_split[i] !== _b_split[i]) {
-              __a = parseFloat(_a_split[i]) || _a_split[i]
-              __b = parseFloat(_b_split[i]) || _b_split[i]
-              break
-            }
-          }
-          if (!__a && !__b) {
-            __a = _a
-            __b = _b
-          }
-        }
-        _a = __a
-        _b = __b
+      const order = compareNumericalNotations(left, right)
+      if (order) {
+        return order
       }
-      // Fallback to URI
-      if (!_a || !_b || _a == _b) {
-        _a = a.uri
-        _b = b.uri
-      }
-      if (_a && _b) {
-        if (_a > _b) {
-          return 1
-        } else if (_a < _b) {
-          return -1
-        }
-      }
+    }
+    // Fall back to URI for missing or equivalent notations.
+    if (!a?.uri || !b?.uri || a.uri === b.uri) {
       return 0
-    },
-  )
+    }
+    return a.uri < b.uri ? -1 : 1
+  })
 }
 
 /**

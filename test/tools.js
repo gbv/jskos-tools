@@ -210,6 +210,41 @@ describe("Tools", () => {
     assert.equal(sortedConcepts[5].notation[0], "A C 2")
   })
 
+  it("sorts every number and letter in a mixed notation", () => {
+    const concepts = [
+      "A.23-09b", "A.23-11a", "A.23-09a", "A.1-11b", "A.23-2c",
+      "A10", "A2", "12b", "12a", "0", "Pä 10", "Pä 2",
+    ].map(notation => ({ notation: [notation] }))
+    const sorted = tools.sortConcepts(concepts, true)
+    assert.deepStrictEqual(sorted.map(c => c.notation[0]), [
+      "0", "12a", "12b", "A.1-11b", "A.23-2c", "A.23-09a", "A.23-09b",
+      "A.23-11a", "A2", "A10", "Pä 2", "Pä 10",
+    ])
+  })
+
+  it("compares suffixes after equal numbers before falling back to URI", () => {
+    const concepts = [
+      { notation: ["A02b"], uri: "1" },
+      { notation: ["a2a"], uri: "3" },
+      { notation: ["A02a"], uri: "2" },
+    ]
+    assert.deepStrictEqual(tools.sortConcepts(concepts, true).map(c => c.uri), ["2", "3", "1"])
+  })
+
+  it("compares long digit sequences without rounding", () => {
+    const larger = { notation: ["9007199254740993"] }
+    const smaller = { notation: ["9007199254740992"] }
+    assert.deepStrictEqual(tools.sortConcepts([larger, smaller], true), [smaller, larger])
+  })
+
+  it("keeps lexical sorting by default and uses URIs for missing notations", () => {
+    const a2 = { notation: ["a2"], uri: "1" }
+    const a10 = { notation: ["A10"], uri: "2" }
+    const missing = { uri: "0" }
+    assert.deepStrictEqual(tools.sortConcepts([a2, a10]), [a10, a2])
+    assert.deepStrictEqual(tools.sortConcepts([a2, missing], true), [missing, a2])
+  })
+
   it("matchObjectTypes", () => {
     let tests = [
       {
