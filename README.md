@@ -271,7 +271,8 @@ jskos.isContainedIn(object, listOfObjects)
 Aliases: `isSchemeInList`
 
 #### sortConcepts
-Sorts a list of concepts by their notation, then URI. Returns a copy of the list. If the second parameter is `true`, it will try to sort by numerical notations.
+Sorts concepts in place by notation, then URI. Pass `true` to compare each sequence of digits numerically.
+For example, `A2` sorts before `A10`, and `A.23-09a` sorts before `A.23-09b`.
 
 ```js
 jskos.sortConcepts(concepts)
